@@ -11,9 +11,7 @@ permissions:
   packages: write
 
 jobs:
-  # -------------------------------
   # Job 1: Detect changed services
-  # -------------------------------
   detect-changes:
     runs-on: ubuntu-latest
     outputs:
@@ -37,22 +35,22 @@ jobs:
           echo "Detected services: $SERVICES"
           echo "services=$SERVICES" >> $GITHUB_OUTPUT
 
-
-  # --------------------------------------------------
   # Job 2: Call reusable workflow (matrix per service)
-  # --------------------------------------------------
   build-and-push:
     needs: detect-changes
     if: needs.detect-changes.outputs.services != '[]'
+    permissions:
+      contents: read
+      packages: write
 
     strategy:
       fail-fast: false
       matrix:
         service: ${{ fromJson(needs.detect-changes.outputs.services) }}
 
-    # 🚨 IMPORTANT:
-    # Reusable workflows are called at JOB level
     uses: ./.github/workflows/microservice-ci.yaml
 
     with:
       service: ${{ matrix.service }}
+
+    secrets: inherit
